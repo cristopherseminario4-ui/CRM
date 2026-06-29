@@ -1,0 +1,203 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id            String    @id @default(cuid())
+  name          String?
+  email         String    @unique
+  password      String
+  role          Role      @default(AGENT)
+  avatar        String?
+  createdAt     DateTime  @default(now())
+  updatedAt     DateTime  @updatedAt
+  leads         Lead[]
+  activities    Activity[]
+  notifications Notification[]
+}
+
+enum Role {
+  ADMIN
+  AGENT
+}
+
+model Contact {
+  id            String    @id @default(cuid())
+  firstName     String
+  lastName      String
+  email         String?
+  phone         String?
+  whatsappNumber String?
+  company       String?
+  jobTitle      String?
+  street        String?
+  city          String?
+  state         String?
+  country       String?
+  zipCode       String?
+  linkedin      String?
+  instagram     String?
+  website       String?
+  source        ContactSource @default(MANUAL)
+  status        ContactStatus @default(ACTIVE)
+  tags          String[]
+  notes         String?
+  birthday      DateTime?
+  avatar        String?
+  createdAt     DateTime  @default(now())
+  updatedAt     DateTime  @updatedAt
+  leads         Lead[]
+  activities    Activity[]
+  calendarEvents CalendarEvent[]
+  conversations  WhatsAppConversation[]
+}
+
+enum ContactSource {
+  MANUAL
+  WHATSAPP
+  REFERRAL
+  WEBSITE
+  SOCIAL_MEDIA
+  OTHER
+}
+
+enum ContactStatus {
+  ACTIVE
+  INACTIVE
+  PROSPECT
+  CUSTOMER
+  ARCHIVED
+}
+
+model PipelineStage {
+  id        String   @id @default(cuid())
+  name      String
+  order     Int
+  color     String   @default("#6366f1")
+  createdAt DateTime @default(now())
+  leads     Lead[]
+}
+
+model Lead {
+  id          String        @id @default(cuid())
+  title       String
+  value       Float?
+  currency    String        @default("USD")
+  contactId   String
+  contact     Contact       @relation(fields: [contactId], references: [id], onDelete: Cascade)
+  stageId     String
+  stage       PipelineStage @relation(fields: [stageId], references: [id])
+  assignedToId String?
+  assignedTo  User?         @relation(fields: [assignedToId], references: [id])
+  priority    Priority      @default(MEDIUM)
+  expectedCloseDate DateTime?
+  notes       String?
+  createdAt   DateTime      @default(now())
+  updatedAt   DateTime      @updatedAt
+  activities  Activity[]
+  calendarEvents CalendarEvent[]
+}
+
+enum Priority {
+  LOW
+  MEDIUM
+  HIGH
+}
+
+model Activity {
+  id         String       @id @default(cuid())
+  type       ActivityType
+  title      String
+  description String?
+  contactId  String?
+  contact    Contact?     @relation(fields: [contactId], references: [id])
+  leadId     String?
+  lead       Lead?        @relation(fields: [leadId], references: [id])
+  userId     String
+  user       User         @relation(fields: [userId], references: [id])
+  dueAt      DateTime?
+  doneAt     DateTime?
+  createdAt  DateTime     @default(now())
+}
+
+enum ActivityType {
+  CALL
+  EMAIL
+  WHATSAPP
+  NOTE
+  MEETING
+  TASK
+}
+
+model CalendarEvent {
+  id          String    @id @default(cuid())
+  title       String
+  description String?
+  startAt     DateTime
+  endAt       DateTime
+  allDay      Boolean   @default(false)
+  contactId   String?
+  contact     Contact?  @relation(fields: [contactId], references: [id])
+  leadId      String?
+  lead        Lead?     @relation(fields: [leadId], references: [id])
+  color       String    @default("#6366f1")
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
+}
+
+model Notification {
+  id        String           @id @default(cuid())
+  message   String
+  type      NotificationType @default(INFO)
+  read      Boolean          @default(false)
+  link      String?
+  userId    String
+  user      User             @relation(fields: [userId], references: [id])
+  createdAt DateTime         @default(now())
+}
+
+enum NotificationType {
+  INFO
+  SUCCESS
+  WARNING
+  ERROR
+}
+
+model WhatsAppConversation {
+  id         String           @id @default(cuid())
+  waId       String           @unique
+  contactId  String
+  contact    Contact          @relation(fields: [contactId], references: [id])
+  messages   WhatsAppMessage[]
+  lastMessageAt DateTime?
+  createdAt  DateTime         @default(now())
+  updatedAt  DateTime         @updatedAt
+}
+
+model WhatsAppMessage {
+  id             String                @id @default(cuid())
+  conversationId String
+  conversation   WhatsAppConversation  @relation(fields: [conversationId], references: [id])
+  direction      MessageDirection
+  content        String
+  status         MessageStatus         @default(SENT)
+  waMessageId    String?
+  sentAt         DateTime              @default(now())
+}
+
+enum MessageDirection {
+  INBOUND
+  OUTBOUND
+}
+
+enum MessageStatus {
+  SENT
+  DELIVERED
+  READ
+  FAILED
+}
